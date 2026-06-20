@@ -1,0 +1,701 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Folhear — ARA</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,500&family=EB+Garamond:ital@0;1&family=Spectral:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --parchment:#EDE3C8;
+    --parchment-dark:#E2D4AE;
+    --ink:#2B1B12;
+    --ink-soft:#4A372A;
+    --oxblood:#5C1A1B;
+    --gold:#A8823D;
+    --gold-bright:#C9A04E;
+  }
+  *{box-sizing:border-box;}
+  html,body{
+    margin:0;
+    height:100%;
+    background:
+      radial-gradient(ellipse at 20% 10%, rgba(92,26,27,0.06), transparent 60%),
+      radial-gradient(ellipse at 80% 90%, rgba(92,26,27,0.08), transparent 55%),
+      var(--parchment);
+    font-family:'EB Garamond', serif;
+    color:var(--ink);
+    overflow-x:hidden;
+  }
+  body{
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    min-height:100vh;
+    padding:32px 16px;
+  }
+
+  .ribbon{
+    position:absolute;
+    top:-14px; left:50%;
+    transform:translateX(18px);
+    width:16px; height:54px;
+    background:linear-gradient(180deg, var(--gold-bright), var(--gold) 90%);
+    clip-path:polygon(0 0,100% 0,100% 80%,50% 100%,0 80%);
+    box-shadow:0 3px 6px rgba(0,0,0,.12);
+    opacity:.55;
+    z-index:0;
+    pointer-events:none;
+  }
+
+  .frame{
+    position:relative;
+    width:100%;
+    max-width:620px;
+  }
+
+  .book{
+    position:relative;
+    z-index:1;
+    background:
+      linear-gradient(180deg, #FBF6E8 0%, #F3E9CE 100%);
+    border-radius:2px;
+    box-shadow:
+      0 1px 0 #fff inset,
+      0 30px 60px -20px rgba(43,27,18,.35),
+      0 2px 4px rgba(43,27,18,.15);
+    padding:52px 44px 40px;
+    clip-path: polygon(0% 0.6%, 2% 0%, 98% 0.4%, 100% 1%, 99.6% 99%, 97% 100%, 3% 99.5%, 0.4% 99%);
+  }
+  .book::before, .book::after{
+    content:"";
+    position:absolute;
+    top:6px; bottom:6px;
+    width:6px;
+    background:repeating-linear-gradient(0deg, #d8c79a 0 2px, #c9b687 2px 4px);
+    opacity:.6;
+  }
+  .book::before{ left:-3px; }
+  .book::after{ right:-3px; }
+
+  .eyebrow{
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    gap:10px;
+    margin-bottom:28px;
+  }
+  .eyebrow span{
+    font-family:'Spectral', serif;
+    font-size:11px;
+    letter-spacing:.22em;
+    text-transform:uppercase;
+    color:var(--gold);
+  }
+  .eyebrow .line{
+    flex:1;
+    height:1px;
+    background:linear-gradient(90deg, transparent, var(--gold), transparent);
+    max-width:90px;
+  }
+
+  .stage{
+    min-height:230px;
+    display:flex;
+    flex-direction:column;
+    justify-content:center;
+    perspective:1400px;
+  }
+
+  .ref{
+    font-family:'Spectral', serif;
+    font-size:13px;
+    letter-spacing:.12em;
+    text-transform:uppercase;
+    color:var(--oxblood);
+    text-align:center;
+    margin-bottom:18px;
+    opacity:0;
+    transition:opacity .35s ease;
+  }
+
+  .verse{
+    font-family:'Cormorant Garamond', serif;
+    font-style:italic;
+    font-weight:500;
+    font-size:clamp(22px, 4.6vw, 30px);
+    line-height:1.5;
+    text-align:center;
+    color:var(--ink);
+    opacity:0;
+    transform:rotateX(0deg);
+    transform-origin:top center;
+    transition:opacity .4s ease;
+    min-height:120px;
+  }
+
+  .verse.flipping{
+    animation:flip 0.16s linear infinite;
+  }
+  @keyframes flip{
+    0%{ transform:rotateX(0deg); opacity:1; }
+    50%{ transform:rotateX(90deg); opacity:.2; }
+    100%{ transform:rotateX(0deg); opacity:1; }
+  }
+
+  .show{ opacity:1 !important; }
+
+  .context-wrap{
+    margin-top:22px;
+    text-align:center;
+    min-height:20px;
+  }
+  .context-toggle{
+    font-family:'Spectral', serif;
+    font-size:11.5px;
+    letter-spacing:.08em;
+    color:var(--ink-soft);
+    background:none;
+    border:none;
+    border-bottom:1px dotted var(--ink-soft);
+    cursor:pointer;
+    padding:2px 0;
+    opacity:.85;
+  }
+  .context-toggle:hover{ color:var(--oxblood); }
+
+  .context{
+    font-family:'EB Garamond', serif;
+    font-size:14.5px;
+    line-height:1.6;
+    color:var(--ink-soft);
+    max-width:460px;
+    margin:14px auto 0;
+    padding-top:14px;
+    border-top:1px solid rgba(92,26,27,.18);
+    display:none;
+    text-align:left;
+  }
+  .context.open{ display:block; }
+  .context p{ margin:0 0 12px; font-style:italic; }
+  .context p:last-child{ margin-bottom:0; }
+  .context b{
+    display:block;
+    font-style:normal;
+    font-family:'Spectral', serif;
+    font-size:10.5px;
+    letter-spacing:.12em;
+    text-transform:uppercase;
+    color:var(--oxblood);
+    margin-bottom:4px;
+  }
+
+  .actions{
+    display:flex;
+    justify-content:center;
+    margin-top:36px;
+  }
+
+  .flip-btn{
+    font-family:'Spectral', serif;
+    font-size:13px;
+    letter-spacing:.14em;
+    text-transform:uppercase;
+    color:var(--parchment);
+    background:linear-gradient(180deg, var(--oxblood), #3e1011);
+    border:1px solid #2a0c0d;
+    padding:14px 30px;
+    border-radius:1px;
+    cursor:pointer;
+    box-shadow:0 6px 14px -6px rgba(43,27,18,.5);
+    transition:transform .15s ease, box-shadow .15s ease;
+  }
+  .flip-btn:hover{ transform:translateY(-1px); box-shadow:0 9px 18px -6px rgba(43,27,18,.55); }
+  .flip-btn:active{ transform:translateY(1px); }
+  .flip-btn:focus-visible{ outline:2px solid var(--gold-bright); outline-offset:3px; }
+
+  .tally{
+    text-align:center;
+    margin-top:14px;
+    font-family:'Spectral', serif;
+    font-size:10.5px;
+    letter-spacing:.1em;
+    color:var(--gold);
+    text-transform:uppercase;
+    opacity:.7;
+  }
+
+  .note{
+    max-width:560px;
+    margin-top:28px;
+    text-align:center;
+    font-family:'EB Garamond', serif;
+    font-size:13px;
+    line-height:1.6;
+    color:var(--ink-soft);
+    opacity:.75;
+    padding:0 12px;
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    .verse.flipping{ animation:none; }
+  }
+
+  /* ---------- Capa ---------- */
+  #cover{
+    position:fixed;
+    inset:0;
+    z-index:50;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    background:
+      radial-gradient(ellipse at 50% 0%, rgba(168,130,61,0.10), transparent 55%),
+      radial-gradient(ellipse at 50% 100%, rgba(0,0,0,0.4), transparent 60%),
+      linear-gradient(160deg, #241a12 0%, #14100c 55%, #1c140d 100%);
+    transition:opacity .6s ease, visibility .6s ease;
+  }
+  #cover.hidden{
+    opacity:0;
+    visibility:hidden;
+    pointer-events:none;
+  }
+  .cover-card{
+    position:relative;
+    width:min(86vw, 360px);
+    aspect-ratio:3/4.3;
+    border:1px solid rgba(201,160,78,.55);
+    border-radius:3px;
+    background:
+      linear-gradient(155deg, #2b2018 0%, #1a130d 60%, #110d09 100%);
+    box-shadow:
+      0 0 0 1px rgba(201,160,78,.15) inset,
+      0 40px 80px -20px rgba(0,0,0,.7),
+      0 0 60px rgba(168,130,61,.06);
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    padding:34px 26px;
+    text-align:center;
+  }
+  .cover-card::before{
+    content:"";
+    position:absolute;
+    top:14px; left:14px; right:14px; bottom:14px;
+    border:1px solid rgba(201,160,78,.35);
+    border-radius:2px;
+    pointer-events:none;
+  }
+  .cover-cross{
+    width:30px;
+    height:42px;
+    margin-bottom:22px;
+    position:relative;
+    opacity:.9;
+  }
+  .cover-cross::before, .cover-cross::after{
+    content:"";
+    position:absolute;
+    background:linear-gradient(180deg, var(--gold-bright), var(--gold));
+  }
+  .cover-cross::before{
+    left:50%; top:0;
+    width:3px; height:100%;
+    transform:translateX(-50%);
+  }
+  .cover-cross::after{
+    top:30%; left:0;
+    width:100%; height:3px;
+  }
+  .cover-title{
+    font-family:'Cormorant Garamond', serif;
+    font-weight:600;
+    font-size:clamp(26px, 7vw, 34px);
+    letter-spacing:.04em;
+    color:#E9DCC0;
+    text-shadow:0 1px 0 rgba(0,0,0,.6), 0 0 18px rgba(201,160,78,.18);
+    line-height:1.2;
+    margin:0;
+  }
+  .cover-sub{
+    font-family:'Spectral', serif;
+    font-size:11px;
+    letter-spacing:.22em;
+    text-transform:uppercase;
+    color:var(--gold);
+    margin:10px 0 0;
+  }
+  .cover-rule{
+    width:64px;
+    height:1px;
+    background:linear-gradient(90deg, transparent, var(--gold), transparent);
+    margin:22px 0;
+  }
+  .cover-tagline{
+    font-family:'EB Garamond', serif;
+    font-style:italic;
+    font-size:14px;
+    color:#cbb98f;
+    opacity:.8;
+    max-width:230px;
+    line-height:1.5;
+    margin:0 0 26px;
+  }
+  .cover-btn{
+    font-family:'Spectral', serif;
+    font-size:12.5px;
+    letter-spacing:.16em;
+    text-transform:uppercase;
+    color:#1c140d;
+    background:linear-gradient(180deg, var(--gold-bright), var(--gold));
+    border:none;
+    padding:13px 28px;
+    border-radius:1px;
+    cursor:pointer;
+    box-shadow:0 8px 20px -8px rgba(201,160,78,.5);
+    transition:transform .15s ease;
+  }
+  .cover-btn:hover{ transform:translateY(-1px); }
+  .cover-btn:active{ transform:translateY(1px); }
+  .cover-btn:focus-visible{ outline:2px solid var(--gold-bright); outline-offset:3px; }
+
+  #app{
+    opacity:0;
+    transition:opacity .7s ease;
+  }
+  #app.visible{ opacity:1; }
+</style>
+</head>
+<body>
+
+<div id="cover">
+  <div class="cover-card">
+    <div class="cover-cross"></div>
+    <p class="cover-title">Bíblia<br>Sagrada</p>
+    <p class="cover-sub">Almeida Revista e Atualizada</p>
+    <div class="cover-rule"></div>
+    <p class="cover-tagline">Folheie uma página ao acaso — e leia o que ela realmente quer dizer.</p>
+    <button class="cover-btn" id="openBook">Abrir</button>
+  </div>
+</div>
+
+<div id="app">
+<div class="ribbon"></div>
+
+<div class="frame">
+  <div class="book">
+    <div class="eyebrow">
+      <span class="line"></span>
+      <span>Almeida Revista e Atualizada</span>
+      <span class="line"></span>
+    </div>
+
+    <div class="stage">
+      <div class="ref" id="ref"></div>
+      <div class="verse" id="verse">Toque em "Folhear" para abrir uma página ao acaso.</div>
+      <div class="context-wrap">
+        <button class="context-toggle" id="ctxToggle" style="display:none;">ver contexto</button>
+        <div class="context" id="context"></div>
+      </div>
+    </div>
+
+    <div class="actions">
+      <button class="flip-btn" id="flipBtn">Folhear a Bíblia</button>
+    </div>
+    <div class="tally" id="tally"></div>
+  </div>
+
+  <p class="note">
+    Cada página mostra a referência e, se quiser, uma linha sobre a quem o texto foi dito originalmente.
+    O hábito de abrir ao acaso é bom como disciplina de leitura — não como oráculo. Para ouvir o que o texto
+    realmente diz, leia o capítulo inteiro depois.
+  </p>
+</div>
+
+<script>
+const verses = [
+  {ref:"Gênesis 1:3", text:"E disse Deus: Haja luz. E houve luz.", ctx:"Primeiro dia da criação, no relato sacerdotal de Gênesis 1 — linguagem litúrgica, não descrição científica.", app:"Ordem e sentido vêm da palavra de Deus, não de condições perfeitas — útil para lembrar que começar algo do zero não exige o cenário ideal, só a palavra certa no momento certo."},
+  {ref:"Gênesis 12:2", text:"E far-te-ei uma grande nação, e benzer-te-ei, e engrandecerei o teu nome, e tu serás uma bênção.", ctx:"Promessa a Abrão no chamado original — sobre formar um povo, não garantia de prosperidade individual.", app:"A vocação de Abrão era para abençoar outros, não acumular para si — desafia ambições de sucesso isolado que não perguntam quem é beneficiado por ele."},
+  {ref:"Êxodo 3:14", text:"E disse Deus a Moisés: EU SOU O QUE SOU.", ctx:"Revelação do nome divino na sarça ardente, base da reverência ao Nome em todo o Antigo Testamento.", app:"Antes de qualquer estratégia, Moisés recebe identidade. Decisões importantes hoje também pedem clareza sobre quem você é antes de decidir o que fazer."},
+  {ref:"Êxodo 20:3", text:"Não terás outros deuses diante de mim.", ctx:"Primeiro dos Dez Mandamentos, dado no Sinai após a saída do Egito.", app:"Os 'outros deuses' hoje raramente têm nome de ídolo — são carreira, aprovação, segurança financeira. O mandamento pergunta o que ocupa o primeiro lugar na sua semana."},
+  {ref:"Levítico 19:18", text:"Amarás o teu próximo como a ti mesmo; eu sou o Senhor.", ctx:"Código de santidade de Levítico — Jesus citaria este versículo como o segundo maior mandamento.", app:"Antes de sentimento, é lei prática contra vingança e rancor. Testa como você trata quem te decepcionou, não só quem te trata bem."},
+  {ref:"Números 6:24-25", text:"O Senhor te abençoe, e te guarde; o Senhor faça resplandecer o seu rosto sobre ti.", ctx:"Bênção sacerdotal de Arão sobre o povo, usada ainda hoje em liturgias.", app:"É bênção pronunciada sobre o povo, não conquistada por ele — contrasta com a ideia de que graça precisa ser merecida antes de ser recebida."},
+  {ref:"Deuteronômio 6:5", text:"Amarás, pois, o Senhor teu Deus de todo o teu coração, e de toda a tua alma, e de toda a tua força.", ctx:"O Shemá — coração da fé israelita, repetido diariamente no judaísmo.", app:"Amar com 'toda a força' inclui escolhas diárias, não só emoção religiosa. Pergunta se sua fé aparece nas decisões de terça-feira, não só no culto de domingo."},
+  {ref:"Deuteronômio 31:6", text:"Sê forte e corajoso; não temas, nem te espantes diante deles, porque o Senhor teu Deus é o que vai contigo.", ctx:"Moisés encorajando Israel antes da entrada em Canaã, contexto de conquista militar.", app:"Coragem aqui é coletiva, dita a um povo antes de uma batalha real — vale mais para decisões que afetam outros do que para bravura solitária."},
+  {ref:"Josué 1:9", text:"Porventura não te mandei eu? Esforça-te, e tem bom ânimo; não pasmes, nem te espantes, porque o Senhor teu Deus é contigo, por onde quer que andares.", ctx:"Dito a Josué antes da conquista de Canaã — sobre liderança em guerra, comumente citado fora desse cenário.", app:"O mandamento de coragem vem junto com uma tarefa concreta, não como sentimento solto. Serve para a tarefa que está na sua frente, não para evitar o medo em geral."},
+  {ref:"Juízes 6:12", text:"E, aparecendo-lhe o anjo do Senhor, disse-lhe: O Senhor é contigo, valente.", ctx:"Chamado de Gideão, um líder relutante e cheio de dúvidas — não um herói nato.", app:"Deus chama Gideão de 'valente' antes de qualquer prova de valentia — desafia a ideia de que você precisa se sentir capaz antes de ser chamado a agir."},
+  {ref:"Rute 1:16", text:"Não me instes para que te deixe, e me afaste de ti; porque aonde quer que tu fores, irei eu.", ctx:"Voto de lealdade de Rute, moabita, à sua sogra israelita Noemi.", app:"Lealdade que atravessa fronteira étnica num momento em que ela poderia voltar à própria segurança — pergunta o que você está disposto a perder para não abandonar alguém vulnerável."},
+  {ref:"1 Samuel 16:7", text:"Porque o Senhor não vê como vê o homem, pois o homem vê o que está diante dos olhos, porém o Senhor vê o coração.", ctx:"Dito quando Samuel escolhe Davi, o mais jovem e improvável dos filhos de Jessé.", app:"Critério usado para escolher um rei, não conceito vago de autoestima — desafia decisões de contratação ou parceria baseadas só em aparência ou currículo."},
+  {ref:"2 Samuel 7:16", text:"Pois a tua casa e o teu reino serão firmados perpetuamente diante de ti; o teu trono será estabelecido para sempre.", ctx:"Aliança davídica — promessa dinástica, base da expectativa messiânica posterior.", app:"Promessa cumprida de forma inesperada, não com poder militar contínuo, mas em Cristo — ensina a desconfiar de expectativas literais sobre como Deus cumpre promessas."},
+  {ref:"1 Reis 19:12", text:"Depois do terremoto um fogo, mas o Senhor não estava no fogo, e depois do fogo uma voz mansa e delicada.", ctx:"Elias no monte Horebe, fugitivo e exausto — Deus não se revela nos fenômenos espetaculares, mas no silêncio.", app:"Questiona a expectativa de que Deus só fala por grandes experiências emocionais, e não no comum do dia."},
+  {ref:"2 Reis 6:16", text:"E ele disse: Não temas, porque mais são os que estão conosco do que os que estão com eles.", ctx:"Eliseu ao seu servo, cercados pelo exército sírio — visão espiritual em meio ao perigo militar real.", app:"Visão espiritual não anula o perigo concreto do inimigo — não promete que o risco vai sumir, mas que ele não é a última palavra."},
+  {ref:"1 Crônicas 16:34", text:"Louvai ao Senhor, porque ele é bom, porque a sua benignidade dura para sempre.", ctx:"Salmo de ação de graças cantado na transferência da arca para Jerusalém.", app:"Louvor cantado num momento de vitória concreta — modelo para agradecer por ganhos específicos, não só em fórmula genérica."},
+  {ref:"2 Crônicas 7:14", text:"E se o meu povo, que é chamado pelo meu nome, se humilhar, e orar, e buscar a minha face, e se converter dos seus maus caminhos, então eu ouvirei dos céus.", ctx:"Promessa condicional a Salomão sobre a nação de Israel, não a indivíduos isoladamente.", app:"Mais aplicável a comunidades — igreja, família — que precisam de arrependimento coletivo do que a pedidos pessoais isolados."},
+  {ref:"Esdras 9:8", text:"E agora, por um pequeno momento, se nos fez graça pelo Senhor, nosso Deus, para nos deixar um remanescente.", ctx:"Oração de Esdras após o retorno do exílio babilônico, reconhecendo a fragilidade da restauração.", app:"Vale para recomeços que não voltam ao 'normal' anterior, mas ainda são graça."},
+  {ref:"Neemias 8:10", text:"Não vos entristeçais, porque o gozo do Senhor é a vossa força.", ctx:"Dito ao povo no dia em que reouviram a Lei lida em público, após o retorno do exílio.", app:"Separa convicção de pecado de desespero paralisante — chorar diante da Palavra não impede celebrar a graça que ela revela."},
+  {ref:"Ester 4:14", text:"E quem sabe se foi para este mesmo tempo que chegaste a rainha?", ctx:"Mardoqueu desafiando Ester a agir diante do decreto de extermínio dos judeus na Pérsia.", app:"Pergunta feita para empurrar à ação arriscada, não para conforto piedoso — confronta o adiamento disfarçado de espera espiritual."},
+  {ref:"Jó 1:21", text:"Nu saí do ventre de minha mãe, e nu tornarei para lá; o Senhor o deu, e o Senhor o tirou; bendito seja o nome do Senhor.", ctx:"Resposta de Jó após perder tudo — discurso de lamento e fé, não conformismo fácil.", app:"Desafia a pressa de explicar teologicamente toda perda antes de simplesmente lamentá-la."},
+  {ref:"Jó 42:2", text:"Bem sei eu que tudo podes, e nenhum pensamento te é encoberto.", ctx:"Resposta final de Jó a Deus, depois de longos discursos sem respostas claras sobre o sofrimento.", app:"Vem depois de Deus não responder ao 'por quê' — sugere que confiança às vezes precede entendimento, em vez de substituí-lo."},
+  {ref:"Salmos 23:1", text:"O Senhor é o meu pastor, nada me faltará.", ctx:"Provavelmente escrito por Davi em situação de perigo ou fuga — confiança em meio à ameaça, não ausência de dificuldade.", app:"É mais honesto aplicá-lo no meio da crise do que só depois que ela passou."},
+  {ref:"Salmos 27:1", text:"O Senhor é a minha luz e a minha salvação; a quem temerei?", ctx:"Salmo de confiança composto em contexto de cerco ou conflito iminente.", app:"Pergunta retórica feita sob ameaça concreta — serve para nomear o medo específico, não só recitar confiança abstrata."},
+  {ref:"Salmos 34:18", text:"Perto está o Senhor dos que têm o coração quebrantado, e salva os contritos de espírito.", ctx:"Salmo atribuído a Davi fugindo de Saul, refletindo sobre angústia e libertação.", app:"Promessa de proximidade ao quebrantado, não ao espiritualmente forte — desafia só se aproximar de Deus quando já está bem."},
+  {ref:"Salmos 46:1", text:"Deus é o nosso refúgio e fortaleza, socorro bem presente na angústia.", ctx:"Salmo de Sião, cantado em meio a ameaças de guerra contra Jerusalém.", app:"Aplica-se a crises reais e externas, não apenas a ansiedades internas e difusas."},
+  {ref:"Salmos 51:10", text:"Cria em mim, ó Deus, um coração puro, e renova em mim um espírito reto.", ctx:"Salmo penitencial de Davi após seu pecado com Bate-Seba, segundo o título do salmo.", app:"Pedido depois de um pecado grave e específico — convida a nomear a falta concreta antes de pedir renovação genérica."},
+  {ref:"Salmos 90:12", text:"Ensina-nos a contar os nossos dias, de tal maneira que alcancemos sabedoria de coração.", ctx:"Atribuído a Moisés, reflexão sobre a brevidade da vida diante da eternidade de Deus.", app:"Questiona o uso do tempo à luz da mortalidade real, não apenas como técnica de produtividade."},
+  {ref:"Salmos 91:1", text:"Aquele que habita no esconderijo do Altíssimo, à sombra do Onipotente descansará.", ctx:"Salmo de proteção, linguagem de abrigo de guerra ou peste, não promessa de imunidade absoluta.", app:"É refúgio emocional e espiritual em meio ao risco, não garantia de que nada vai te atingir."},
+  {ref:"Salmos 119:105", text:"Lâmpada para os meus pés é a tua palavra, e luz para o meu caminho.", ctx:"O maior salmo da Bíblia, uma longa meditação sobre a Torá como guia prático de vida.", app:"A lâmpada ilumina o próximo passo, não o caminho inteiro de uma vez — ajusta a expectativa de clareza total antes de agir."},
+  {ref:"Salmos 121:1-2", text:"Levantarei os meus olhos para os montes; de onde vem o meu socorro? O meu socorro vem do Senhor.", ctx:"Cântico de peregrinação cantado por quem subia a Jerusalém para as festas.", app:"Busca de socorro acontece enquanto a pessoa segue seu trajeto, não como pausa antes de seguir."},
+  {ref:"Salmos 139:14", text:"Eu te louvarei, porque de um modo assombroso e maravilhoso fui formado.", ctx:"Meditação sobre a onisciência e proximidade de Deus na formação da pessoa, não apenas elogio à aparência.", app:"É sobre ser formado por Deus no íntimo, não sobre aparência física — contraria o uso comum em legendas sobre estética."},
+  {ref:"Provérbios 1:7", text:"O temor do Senhor é o princípio da sabedoria.", ctx:"Tese de abertura do livro de Provérbios — literatura sapiencial, conselho prático e não promessa automática.", app:"Sugere que sabedoria prática — finanças, relações, trabalho — também é assunto de fé, não área neutra."},
+  {ref:"Provérbios 3:5-6", text:"Confia no Senhor de todo o teu coração, e não te estribes no teu próprio entendimento. Reconhece-o em todos os teus caminhos, e ele endireitará as tuas veredas.", ctx:"Conselho paternal de instrução sapiencial — orienta atitude de confiança, não garante um resultado específico previsível.", app:"Distingue 'confiar no Senhor' de 'ter certeza do resultado' — a promessa é de direção, não de previsibilidade."},
+  {ref:"Provérbios 16:9", text:"O coração do homem propõe o seu caminho, mas o Senhor lhe dirige os passos.", ctx:"Provérbio sobre a relação entre planejamento humano e soberania divina.", app:"Vale tanto para planejamento de carreira quanto para mudanças de rota que você não escolheu."},
+  {ref:"Provérbios 22:6", text:"Ensina a criança no caminho em que deve andar, e até quando envelhecer não se desviará dele.", ctx:"Princípio geral de educação na tradição sapiencial, não garantia individual absoluta.", app:"Evita culpar pais cujos filhos adultos se desviam, apesar de uma boa criação — é princípio geral, não fórmula garantida."},
+  {ref:"Provérbios 31:30", text:"A graça é falsa, e a beleza é vã; mas a mulher que teme ao Senhor, essa será louvada.", ctx:"Conclusão do poema acróstico sobre a mulher virtuosa, ao final de Provérbios.", app:"O poema elogia competência prática e administração, não submissão estética — desloca o foco da aparência para o caráter."},
+  {ref:"Eclesiastes 3:1", text:"Tudo tem o seu tempo determinado, e há tempo para todo o propósito debaixo do céu.", ctx:"Abertura do famoso poema sobre os tempos — Eclesiastes questiona o sentido das coisas sob o sol.", app:"Ajuda a aceitar estações de espera ou perda sem exigir explicação imediata para elas."},
+  {ref:"Eclesiastes 12:1", text:"Lembra-te do teu Criador nos dias da tua mocidade, antes que venham os dias maus.", ctx:"Conclusão do livro mais cético do cânon, depois de longa reflexão sobre a vaidade da vida.", app:"É antídoto contra adiar a fé para 'quando eu estiver mais velho ou mais estável'."},
+  {ref:"Cânticos 8:7", text:"Nem as muitas águas podem apagar este amor, nem os rios afogá-lo.", ctx:"Poema de amor erótico entre os amantes, lido também alegoricamente na tradição judaica e cristã.", app:"Vale tanto para honrar relacionamentos humanos reais quanto para ler simbolicamente o amor de Deus."},
+  {ref:"Isaías 6:8", text:"Então disse eu: Eis-me aqui, envia-me a mim.", ctx:"Visão do chamado de Isaías no templo, antes de uma missão profética dura e de rejeição anunciada.", app:"Disponibilidade para servir nasce de humildade reconhecida diante de Deus, não de autoconfiança prévia."},
+  {ref:"Isaías 9:6", text:"Porque um menino nos nasceu, um filho nos foi dado... e se chamará o seu nome Maravilhoso, Conselheiro, Deus Forte.", ctx:"Profecia messiânica lida pela tradição cristã como anúncio do Cristo, no contexto da crise síro-efraimita.", app:"A esperança messiânica responde a uma crise política real — não substitui ação diante de crises concretas hoje."},
+  {ref:"Isaías 40:31", text:"Mas os que esperam no Senhor renovarão as forças, subirão com asas como águias.", ctx:"Consolo aos exilados em Babilônia, no chamado 'Livro da Consolação' de Isaías.", app:"Fala mais a quem está exausto de esperar do que a quem busca energia extra para produtividade."},
+  {ref:"Isaías 41:10", text:"Não temas, porque eu sou contigo; não te assombres, porque eu sou o teu Deus.", ctx:"Deus encoraja Israel, seu povo da aliança, em meio ao medo, às ameaças das nações e ao futuro exílio, prometendo sua presença, auxílio e sustento.", app:"Embora dirigida originalmente a Israel, a promessa revela o caráter imutável de Deus — o Novo Testamento aplica o mesmo princípio aos cristãos (Hebreus 13:5 cita praticamente a mesma promessa). Não garante ausência de aflição, mas afirma a presença sustentadora de Deus no meio dela, tanto para a comunidade quanto para o crente individual."},
+  {ref:"Isaías 53:5", text:"Mas ele foi ferido pelas nossas transgressões, e moído pelas nossas iniquidades.", ctx:"Quarto cântico do Servo Sofredor — lido pelo Novo Testamento como prefigurando a cruz.", app:"Fundamenta que a cura espiritual passou por sofrimento real, e não o evitou."},
+  {ref:"Isaías 55:8-9", text:"Porque os meus pensamentos não são os vossos pensamentos, nem os vossos caminhos os meus caminhos, diz o Senhor.", ctx:"Convite ao retorno e ao arrependimento, no encerramento do Livro da Consolação.", app:"Serve melhor para humildade diante de decisões de Deus que você não entende do que como resposta pronta para qualquer pergunta."},
+  {ref:"Jeremias 1:5", text:"Antes que te formasse no ventre, te conheci, e antes que saísses da madre, te santifiquei.", ctx:"Chamado de Jeremias ainda jovem, para uma missão de anunciar julgamento, não conforto.", app:"Ser 'conhecido antes de nascer' não garante uma missão fácil — Jeremias seria rejeitado por décadas."},
+  {ref:"Jeremias 17:9", text:"Enganoso é o coração, mais do que todas as coisas, e perverso; quem o conhecerá?", ctx:"Reflexão sobre a corrupção interior, em contraste com a confiança ingênua nos próprios sentimentos.", app:"É argumento bíblico para checar impressões emocionais antes de tratá-las como direção de Deus."},
+  {ref:"Jeremias 29:11", text:"Porque eu bem sei os pensamentos que tenho a vosso respeito, diz o Senhor; pensamentos de paz, e não de mal, para vos dar o fim que esperais.", ctx:"Carta aos exilados na Babilônia — promessa coletiva de restauração nacional após décadas de exílio, não certeza de êxito pessoal imediato.", app:"É mais sobre esperança de longo prazo para um povo do que garantia de um resultado específico que você espera agora."},
+  {ref:"Lamentações 3:22-23", text:"As suas misericórdias são a causa de não sermos consumidos; renovam-se cada manhã.", ctx:"No meio do livro mais sombrio da Bíblia, lamento sobre a destruição de Jerusalém.", app:"Permite afirmar a fidelidade de Deus sem negar que o dia de hoje ainda está duro."},
+  {ref:"Ezequiel 36:26", text:"E vos darei um coração novo, e porei dentro de vós um espírito novo.", ctx:"Promessa de renovação interior aos exilados, parte da visão de restauração de Ezequiel.", app:"Fala de mudança real de caráter ligada ao retorno e à restauração, não apenas sentimento renovado por um momento."},
+  {ref:"Ezequiel 37:5", text:"Eis que farei entrar em vós o espírito, e revivereis.", ctx:"Visão do vale de ossos secos — imagem de ressurreição nacional de Israel, não promessa individual literal.", app:"Cabe melhor a comunidades ou igrejas que parecem sem vida do que a ambições pessoais isoladas."},
+  {ref:"Daniel 3:17-18", text:"O nosso Deus, a quem servimos, é capaz de nos livrar... e, se não for, sabei que não serviremos os teus deuses.", ctx:"Resposta dos três jovens hebreus a Nabucodonosor antes da fornalha — fé que não depende do resultado.", app:"Distingue fé genuína de barganha religiosa: a fidelidade vem antes de saber se haverá livramento."},
+  {ref:"Daniel 6:22", text:"O meu Deus enviou o seu anjo, e tapou a boca dos leões.", ctx:"Daniel na cova dos leões, sob o reinado persa de Dario — relato de fidelidade sob ameaça de morte.", app:"O livramento veio depois, não antes, da decisão de obedecer sob risco real — coragem de princípio precede a garantia de segurança."},
+  {ref:"Oséias 6:6", text:"Porque eu quero misericórdia, e não sacrifício; e o conhecimento de Deus, mais do que holocaustos.", ctx:"Crítica profética ao culto vazio em Israel, citada por Jesus em dois momentos diferentes.", app:"Questiona presença em culto que não se traduz em misericórdia prática no cotidiano."},
+  {ref:"Joel 2:28", text:"E derramarei o meu Espírito sobre toda a carne.", ctx:"Profecia citada por Pedro em Pentecostes (Atos 2) como cumprida na efusão do Espírito Santo.", app:"Ancora a experiência espiritual num evento histórico concreto, não numa promessa solta e atemporal."},
+  {ref:"Amós 5:24", text:"Mas corra o juízo como as águas, e a justiça como ribeiro impetuoso.", ctx:"Denúncia profética contra a injustiça social e a religiosidade hipócrita do reino do norte.", app:"Aplica-se a estruturas — trabalho, sistema, instituições — tanto quanto ao caráter individual."},
+  {ref:"Jonas 2:7", text:"Quando a minha alma desfalecia em mim, eu me lembrei do Senhor.", ctx:"Oração de Jonas dentro do peixe, antes de cumprir, ainda resistente, a missão em Nínive.", app:"Lembra que gratidão não exige resolver primeiro toda resistência interior — Jonas ainda discordava da missão."},
+  {ref:"Miquéias 6:8", text:"Que é o que o Senhor pede de ti, senão que faças juízo, e ames a misericórdia, e andes humildemente com o teu Deus?", ctx:"Resumo profético da ética bíblica, em contraste com sacrifícios rituais vazios.", app:"Mede fé mais pela forma como você trata os outros do que pela frequência religiosa."},
+  {ref:"Habacuque 2:4", text:"Mas o justo pela sua fé viverá.", ctx:"Resposta de Deus à queixa do profeta sobre a injustiça — base para a teologia paulina da justificação pela fé.", app:"Viver pela fé inclui persistir sem ver a injustiça resolvida no seu tempo."},
+  {ref:"Sofonias 3:17", text:"O Senhor, teu Deus, está no meio de ti, poderoso, ele te salvará; ele se alegrará em ti com alegria.", ctx:"Promessa de restauração ao remanescente de Judá depois do anúncio de juízo.", app:"Contrasta a imagem de um Deus que se alegra com a de um Deus apenas exigente e distante."},
+  {ref:"Ageu 2:9", text:"A gloria desta última casa será maior do que a da primeira, diz o Senhor dos Exércitos.", ctx:"Incentivo à reconstrução do templo após o retorno do exílio babilônico.", app:"Vale para recomeços que parecem inferiores ao que havia antes, mas têm valor próprio diante de Deus."},
+  {ref:"Zacarias 4:6", text:"Não por força nem por violência, mas pelo meu Espírito, diz o Senhor dos Exércitos.", ctx:"Visão a Zorobabel sobre a reconstrução do templo, contra o desânimo diante de recursos escassos.", app:"Desloca confiança de capacidade própria para depender do que não se controla diretamente."},
+  {ref:"Malaquias 3:10", text:"Trazei todos os dízimos à casa do tesouro... e provai-me nisto.", ctx:"Repreensão final do Antigo Testamento contra a negligência cultual de Judá no período pós-exílico.", app:"É melhor lido como teste de fidelidade financeira do que como fórmula garantida de retorno proporcional."},
+  {ref:"Mateus 5:4", text:"Bem-aventurados os que choram, porque eles serão consolados.", ctx:"Sermão do Monte — bênçãos paradoxais dirigidas aos pobres, aflitos e perseguidos, não aos vitoriosos.", app:"Valida luto e tristeza como lugar legítimo de bênção, não como falha espiritual a esconder."},
+  {ref:"Mateus 6:33", text:"Mas buscai primeiro o reino de Deus, e a sua justiça, e todas estas coisas vos serão acrescentadas.", ctx:"Parte do ensino sobre ansiedade material no Sermão do Monte, não fórmula de prosperidade.", app:"Reordena prioridade sem prometer que necessidades básicas sempre virão facilmente ou rápido."},
+  {ref:"Mateus 7:7", text:"Pedi, e dar-se-vos-á; buscai, e encontrareis; batei, e abrir-se-vos-á.", ctx:"Ensino sobre persistência na oração, dentro do Sermão do Monte, não cheque em branco material.", app:"Não garante qualquer pedido específico, mas incentiva continuar pedindo a um Pai descrito como generoso."},
+  {ref:"Mateus 11:28", text:"Vinde a mim, todos os que estais cansados e oprimidos, e eu vos aliviarei.", ctx:"Convite de Jesus em contraste com o peso da Lei interpretada pelos fariseus de sua época.", app:"Fala especialmente a quem está exausto de tentar ser suficiente diante de Deus, não a qualquer cansaço genérico."},
+  {ref:"Mateus 28:19-20", text:"Ide, pois, ensinai todas as nações... e eis que eu estou convosco todos os dias.", ctx:"A Grande Comissão, última palavra de Jesus ressuscitado no Evangelho de Mateus.", app:"Dada a discípulos que, segundo o mesmo capítulo, ainda duvidavam — a missão não espera fé perfeita para começar."},
+  {ref:"Marcos 10:27", text:"Para os homens é impossível, mas não para Deus, porque para Deus tudo é possível.", ctx:"Resposta de Jesus depois de afirmar como é difícil para um rico entrar no Reino de Deus.", app:"O 'tudo é possível' inclui especificamente libertar de apego à riqueza, não qualquer desejo pessoal."},
+  {ref:"Lucas 1:37", text:"Porque para Deus nada é impossível.", ctx:"Dito do anjo Gabriel a Maria, no anúncio do nascimento virginal de Jesus.", app:"Ancora a 'impossibilidade' num caso concreto e específico, não em qualquer ambição pessoal não examinada."},
+  {ref:"Lucas 15:20", text:"E, levantando-se, foi para seu pai. E quando ainda estava longe, viu-o seu pai, e se moveu de íntima compaixão.", ctx:"Parábola do filho pródigo — o pai corre ao encontro do filho antes mesmo de qualquer pedido de perdão.", app:"Desafia a ideia de que é preciso provar arrependimento suficiente antes de ser recebido de volta."},
+  {ref:"João 1:14", text:"E o Verbo se fez carne, e habitou entre nós.", ctx:"Prólogo do quarto Evangelho, base teológica da doutrina da incarnação.", app:"Fundamenta que Deus se fez presente em carne real e concreta, não apenas em ideia espiritual abstrata. Hoje Cristo continua em corpo — mas glorificado, não a mesma carne mortal e sujeita à dor que tinha na terra. Ele se fez homem especificamente para poder ir à cruz; ressuscitou com um corpo transformado, e é nesse corpo glorificado que está hoje, não na fragilidade da carne terrena."},
+  {ref:"João 3:16", text:"Porque Deus amou o mundo de tal maneira que deu o seu Filho unigênito, para que todo aquele que nele crê não pereça, mas tenha a vida eterna.", ctx:"Parte do diálogo de Jesus com Nicodemos, fariseu que veio de noite buscar entendimento.", app:"Dito a um religioso, não a um pecador óbvio — o convite de Deus também é para quem já é 'da igreja' mas não entendeu a graça."},
+  {ref:"João 11:35", text:"Jesus chorou.", ctx:"Diante do túmulo de Lázaro, pouco antes de ressuscitá-lo — o versículo mais curto associado à humanidade de Jesus.", app:"Mostra que lamentar não é falta de fé na vitória final — Jesus chora sabendo que vai ressuscitar Lázaro minutos depois."},
+  {ref:"João 14:6", text:"Disse-lhe Jesus: Eu sou o caminho, e a verdade, e a vida.", ctx:"Resposta de Jesus a Tomé, no discurso de despedida antes da crucificação.", app:"Resposta a uma dúvida sincera de Tomé — é convite à pergunta honesta, não exigência de certeza prévia."},
+  {ref:"João 15:13", text:"Ninguém tem maior amor do que este, de dar alguém a sua vida pelos seus amigos.", ctx:"Discurso de despedida de Jesus na noite anterior à sua prisão.", app:"Define amor pela disposição de perder algo concreto pelo outro, não apenas pelo sentimento de afeto."},
+  {ref:"Atos 1:8", text:"Mas recebereis a virtude do Espírito Santo, que há de vir sobre vós, e ser-me-eis testemunhas.", ctx:"Última instrução de Jesus antes da ascensão, estrutura o livro de Atos geograficamente.", app:"A missão começa onde você já está (Jerusalém) antes de buscar alcance maior e mais distante."},
+  {ref:"Atos 4:12", text:"E em nenhum outro há salvação, porque também debaixo do céu nenhum outro nome há, dado entre os homens, pelo qual devamos ser salvos.", ctx:"Defesa de Pedro diante do Sinédrio, após a cura do paralítico no templo.", app:"É afirmação de exclusividade teológica feita sob pressão das autoridades, não um slogan solto para qualquer debate."},
+  {ref:"Romanos 3:23", text:"Porque todos pecaram e destituídos estão da gloria de Deus.", ctx:"Argumento central de Paulo sobre a universalidade do pecado, antes de apresentar a justificação pela fé.", app:"Nivela todos os grupos sob o mesmo pecado, retirando qualquer base de superioridade moral religiosa entre eles."},
+  {ref:"Romanos 5:8", text:"Mas Deus prova o seu amor para conosco, em que Cristo morreu por nós, sendo nós ainda pecadores.", ctx:"Carta aos romanos — Paulo explica a graça como anterior a qualquer mérito.", app:"Separa graça de mérito: o amor é demonstrado antes de qualquer mudança de comportamento."},
+  {ref:"Romanos 8:28", text:"E sabemos que todas as coisas contribuem juntamente para o bem daqueles que amam a Deus.", ctx:"Dirigido a uma comunidade que sofria perseguição real, parte de uma teologia da esperança escatológica — não promessa de ausência de dor.", app:"Não promete que toda situação dolorosa vai parecer boa agora, mas que terá sentido na glorificação final."},
+  {ref:"Romanos 12:2", text:"E não vos conformeis com este século, mas transformai-vos pela renovação do vosso entendimento.", ctx:"Início da seção ética da carta aos Romanos, após onze capítulos de doutrina.", app:"A transformação de mente é consequência da graça já recebida, não técnica para conseguir a graça."},
+  {ref:"1 Coríntios 13:4", text:"O amor é sofredor, é benigno; o amor não é invejoso.", ctx:"Hino ao amor escrito para corrigir uma igreja dividida por disputas sobre dons espirituais.", app:"Mede amor pela paciência em conflitos de comunidade, não apenas em relacionamentos românticos."},
+  {ref:"1 Coríntios 15:55", text:"Onde está, ó morte, o teu aguilhão? Onde está, ó inferno, a tua vitória?", ctx:"Conclusão do longo argumento de Paulo sobre a ressurreição do corpo, contra negadores na igreja de Corinto.", app:"É afirmação teológica sobre a morte derrotada pela ressurreição, não apenas consolo emocional vago."},
+  {ref:"2 Coríntios 5:17", text:"De modo que, se alguém está em Cristo, nova criatura é; as coisas velhas já passaram.", ctx:"Parte da defesa de Paulo de seu ministério apostólico diante de acusações em Corinto.", app:"A 'nova criatura' está ligada a reconciliação com Deus e com a comunidade, não a reinvenção pessoal genérica."},
+  {ref:"2 Coríntios 12:9", text:"E disse-me: Bastante te é a minha graça, porque o meu poder se aperfeiçoa na fraqueza.", ctx:"Resposta de Deus ao pedido de Paulo para retirar o 'espinho na carne' — graça em meio à enfermidade não curada.", app:"É teologia para enfermidade ou limitação que continua, não promessa de cura garantida."},
+  {ref:"Gálatas 2:20", text:"Já não vivo eu, mas Cristo vive em mim.", ctx:"Defesa de Paulo da justificação pela fé, contra os que exigiam a circuncisão dos gentios convertidos.", app:"Argumento contra acrescentar regras externas a uma identidade que já vem inteiramente da fé."},
+  {ref:"Gálatas 5:22-23", text:"Mas o fruto do Espírito é: amor, gozo, paz, longanimidade, benignidade, bondade, fé, mansidão, temperança.", ctx:"Contraste com as 'obras da carne' listadas no mesmo capítulo, numa carta sobre liberdade e lei.", app:"Frutos não são metas a produzir por esforço, mas resultado natural de andar no Espírito."},
+  {ref:"Efésios 2:8", text:"Porque pela graça sois salvos, por meio da fé; e isto não vem de vós, é dom de Deus.", ctx:"Síntese teológica da carta aos Efésios sobre salvação como dom, não conquista.", app:"Desarma qualquer cálculo de 'merecimento' diante de Deus ou dos outros."},
+  {ref:"Efésios 6:12", text:"Porque não temos que lutar contra a carne e o sangue, mas contra os principados, contra as potestades.", ctx:"Encerramento da carta, sobre a armadura espiritual — linguagem militar do século I aplicada ao conflito espiritual.", app:"Nomeia que alguns conflitos têm raiz além de pessoas específicas, sem terceirizar a responsabilidade prática."},
+  {ref:"Filipenses 4:6", text:"Não estejais inquietos por coisa alguma; antes, as vossas petições sejam em tudo conhecidas diante de Deus.", ctx:"Carta escrita por Paulo na prisão — conselho sobre ansiedade vindo de alguém em circunstância difícil real.", app:"Ganha peso justamente por vir de uma circunstância concreta e difícil, não de quem nunca teve motivo de ansiedade."},
+  {ref:"Filipenses 4:13", text:"Tudo posso naquele que me fortalece.", ctx:"Paulo fala sobre contentamento tanto na escassez quanto na abundância — não promessa de vencer qualquer obstáculo desejado.", app:"É sobre suportar tanto a falta quanto o excesso sem perder identidade, não sobre vencer qualquer desafio que você escolher."},
+  {ref:"Colossenses 3:23", text:"E tudo o que fizerdes, fazei-o de coração, como ao Senhor, e não aos homens.", ctx:"Instrução a servos numa sociedade com escravidão, sobre a dignidade do trabalho diante de Deus.", app:"Dignifica trabalho mal reconhecido sem validar a injustiça da estrutura em que ele acontece."},
+  {ref:"1 Tessalonicenses 5:18", text:"Em tudo dai graças, porque esta é a vontade de Deus em Cristo Jesus para vós.", ctx:"Carta a uma igreja jovem ansiosa sobre a segunda vinda de Cristo e a morte de entes queridos.", app:"Dar graças 'em tudo' é prática em meio ao luto, não negação dele."},
+  {ref:"2 Timóteo 1:7", text:"Porque Deus não nos deu o espírito de temor, mas de fortaleza, e de amor, e de moderação.", ctx:"Paulo escreve da prisão a Timóteo, jovem líder receoso diante de perseguição.", app:"Coragem é dada a quem já reconhece o próprio medo, não a quem afirma já não sentir nada."},
+  {ref:"2 Timóteo 3:16", text:"Toda a Escritura é divinamente inspirada, e proveitosa para ensinar, para redargüir, para corrigir, para instruir em justiça.", ctx:"Instrução final de Paulo a Timóteo sobre a autoridade das Escrituras na formação de líderes.", app:"Justifica usar a Bíblia para correção de caráter, não para resolver qualquer disputa técnica ou científica."},
+  {ref:"Hebreus 4:12", text:"Porque a palavra de Deus é viva e eficaz... e é apta para discernir os pensamentos e intenções do coração.", ctx:"Argumento sobre a Palavra como juiz, dentro de uma exortação contra a incredulidade no deserto.", app:"A Palavra que 'julga' é convite a autoexame sincero, não arma para julgar os outros."},
+  {ref:"Hebreus 11:1", text:"Ora, a fé é o firme fundamento das coisas que se esperam, e a prova das coisas que se não veem.", ctx:"Abertura do capítulo que lista exemplos de fé do Antigo Testamento, de Abel a profetas.", app:"Fé bíblica é mais sobre agir sem garantias do que sobre sentir certeza emocional."},
+  {ref:"Tiago 1:2-3", text:"Tende grande gozo quando cairdes em várias tentações; sabendo que a prova da vossa fé produz a paciência.", ctx:"Carta a cristãos judeus dispersos enfrentando dificuldades concretas, não convite ao sofrimento por si só.", app:"O valor está na paciência produzida pela prova, não na dor em si mesma."},
+  {ref:"1 Pedro 5:7", text:"Lançando sobre ele toda a vossa ansiedade, porque ele tem cuidado de vós.", ctx:"Carta a cristãos sofrendo perseguição no Império Romano, sobre humildade e confiança sob pressão real.", app:"Lançar a ansiedade acontece dentro de humildade comunitária, não isolamento individual."},
+  {ref:"2 Pedro 1:21", text:"Porque a profecia não veio em tempo algum por vontade de homem, mas os homens santos de Deus falaram inspirados pelo Espírito Santo.", ctx:"Defesa da autoridade das Escrituras, contra falsos profetas mencionados na carta.", app:"Justifica testar todo ensino por sua origem e coerência, não aceitar qualquer 'palavra profética' sem exame."},
+  {ref:"1 João 1:9", text:"Se confessarmos os nossos pecados, ele é fiel e justo para nos perdoar os pecados.", ctx:"Carta pastoral sobre comunhão com Deus, escrita contra um ensino que minimizava o pecado.", app:"Confissão é prática contínua de honestidade, não evento único ocorrido só na conversão."},
+  {ref:"1 João 4:18", text:"No amor não há temor, antes o perfeito amor lança fora o temor.", ctx:"Reflexão sobre o amor de Deus como fundamento da confiança no juízo final, não sobre ausência de medo cotidiano.", app:"Não promete fim da ansiedade comum do dia a dia, mas segurança quanto ao destino final."},
+  {ref:"Apocalipse 3:20", text:"Eis que estou à porta, e bato; se alguém ouvir a minha voz, e abrir a porta, entrarei.", ctx:"Repreensão à igreja de Laodiceia, morna e satisfeita — não um convite evangelístico genérico, mas a um corpo de crentes.", app:"É mais desafio a comunidades de fé acomodadas do que apelo evangelístico a quem está fora da igreja."},
+  {ref:"Apocalipse 21:4", text:"E enxugará Deus de seus olhos toda a lágrima; e não haverá mais morte... porque já as primeiras coisas são passadas.", ctx:"Visão da nova Jerusalém, no clímax escatológico do livro, após os juízos relatados nos capítulos anteriores.", app:"A esperança de ausência de lágrimas é escatológica — não justificativa para minimizar a dor presente agora."},
+  {ref:"Apocalipse 22:13", text:"Eu sou o Alfa e o Omega, o princípio e o fim, o primeiro e o último.", ctx:"Palavras finais de Cristo no encerramento de toda a Escritura.", app:"Fecha a narrativa bíblica situando toda a história entre um princípio e um fim definidos por Cristo, não pelo caos."},
+  {ref:"Gênesis 2:18", text:"Não é bom que o homem esteja só; far-lhe-ei uma ajudadora que lhe seja idônea.", ctx:"Segundo relato da criação, sobre companheirismo humano antes da queda.", app:"Fala de companhia em sentido amplo antes de existir a instituição do casamento — também nomeia o isolamento humano não saudável, não só o estado civil."},
+  {ref:"Gênesis 50:20", text:"...vós cuidastes mal de mim, porém Deus o tornou em bem...", ctx:"Dito de José a seus irmãos, depois de anos de escravidão e prisão no Egito por causa deles.", app:"Reconciliação que nomeia o mal sofrido antes de falar do bem que veio depois — não serve como desculpa antecipada para quem ainda está causando dano."},
+  {ref:"Êxodo 14:14", text:"O Senhor lutará por vós, e vós estareis quietos.", ctx:"Dito ao povo cercado pelo Mar Vermelho, sem nenhuma rota de fuga.", app:"Aplica-se a situações realmente sem saída humana, não como recomendação geral de passividade diante de problemas que têm solução prática."},
+  {ref:"Levítico 26:12", text:"E andarei no meio de vós, e eu vos serei o vosso Deus, e vós sereis o meu povo.", ctx:"Promessa de aliança condicionada à obediência, numa lista de bênçãos do código de santidade.", app:"A presença prometida está ligada à aliança vivida, não é garantia automática independente de como se vive."},
+  {ref:"Números 23:19", text:"Deus não é homem, para que minta; nem filho do homem, para que se arrependa.", ctx:"Oráculo do profeta pagão Balaão, impedido de maldizer Israel por ordem divina.", app:"Base para confiar nas promessas de Deus mesmo quando as circunstâncias parecem contradizê-las no momento."},
+  {ref:"Deuteronômio 8:3", text:"...para te dar a entender que o homem não viverá só de pão, mas de tudo o que sai da boca do Senhor.", ctx:"Reflexão sobre o maná no deserto, citada depois por Jesus durante a tentação no deserto.", app:"Provisão material existe para ensinar dependência de Deus, não como fim em si mesma."},
+  {ref:"Josué 24:15", text:"...escolhei hoje a quem sirvais.", ctx:"Discurso final de Josué ao povo antes de morrer, exigindo decisão clara entre os deuses de Canaã e o Senhor.", app:"A fé bíblica pede decisão deliberada e renovada, não adesão por costume ou herança cultural."},
+  {ref:"Juízes 21:25", text:"Naqueles dias não havia rei em Israel; cada um fazia o que parecia bem aos seus olhos.", ctx:"Versículo final de Juízes, resumindo o caos moral do período sem liderança centralizada.", app:"Descreve a consequência da ausência de autoridade e referência compartilhada, não é elogio à autonomia individual."},
+  {ref:"Rute 2:12", text:"O Senhor te recompense o que fizeste, e te seja dado pleno galardão pelo Senhor...", ctx:"Boaz reconhecendo a lealdade de Rute a Noemi, antes de qualquer relação romântica entre os dois.", app:"Reconhecimento de caráter que precede qualquer interesse pessoal — modelo de elogio que não é flerte disfarçado."},
+  {ref:"1 Samuel 17:45", text:"...eu vou contra ti em nome do Senhor dos Exércitos...", ctx:"Davi diante de Goliate, contrastando armamento pesado com confiança espiritual concreta.", app:"A coragem de Davi vinha de experiência prévia como pastor enfrentando animais, não de ausência total de preparo."},
+  {ref:"2 Samuel 12:13", text:"Então disse Davi a Natã: Pequei contra o Senhor. E disse Natã a Davi: também o Senhor te perdoou o teu pecado.", ctx:"Confronto do profeta Natã com Davi depois do pecado com Bate-Seba e da morte de Urias.", app:"O perdão segue confissão direta e nomeada, não desculpas vagas ou minimização da culpa."},
+  {ref:"1 Reis 3:9", text:"Dá, pois, a teu servo um coração entendido, para julgar a teu povo...", ctx:"Pedido de Salomão a Deus, recém-coroado rei, antes de qualquer pedido de riqueza ou poder.", app:"Sabedoria pedida para servir aos outros, não para benefício ou vantagem pessoal isolada."},
+  {ref:"2 Reis 5:14", text:"Então desceu, e mergulhou no Jordão sete vezes, conforme a palavra do homem de Deus...", ctx:"Cura de Naamã, general sírio leproso, por meio de uma instrução simples e humilhante.", app:"A cura veio por obediência a algo simples e pouco impressionante, não por status, dinheiro ou poder militar."},
+  {ref:"1 Crônicas 29:14", text:"...porque tudo vem de ti, e da tua mão vos demos.", ctx:"Oração de Davi ao entregar recursos pessoais para a construção do templo.", app:"Generosidade que reconhece que os próprios recursos já vinham de Deus, e não mérito pessoal a ser cobrado depois."},
+  {ref:"2 Crônicas 20:12", text:"...não temos força nenhuma contra esta tão grande multidão... os nossos olhos estão postos em ti.", ctx:"Oração do rei Josafá diante da invasão de exércitos coligados contra Judá.", app:"Confissão de impotência total antes de qualquer estratégia militar ser sequer traçada."},
+  {ref:"Esdras 7:10", text:"Porque Esdras tinha preparado o seu coração para buscar a lei do Senhor, e para a cumprir, e para ensinar a Israel os seus estatutos.", ctx:"Introdução ao ministério de Esdras, escriba que ensinou a Lei ao povo após o retorno do exílio.", app:"Preparação interior e prática pessoal da Lei antecedem qualquer ensino público eficaz."},
+  {ref:"Neemias 2:18", text:"...e levantemo-nos, e edifiquemos. Então esforçaram as suas mãos para o bem.", ctx:"Resposta do povo ao plano concreto de Neemias de reconstruir os muros de Jerusalém.", app:"Mobilização coletiva depois de visão e plano concretos apresentados, não apenas entusiasmo vago e sem direção."},
+  {ref:"Ester 4:16", text:"...e também eu e as minhas moças jejuaremos semelhantemente; e assim entrarei a ter com o rei...", ctx:"Decisão de Ester de arriscar a vida indo ao rei sem ter sido chamada.", app:"Coragem decidida dentro de comunidade, com jejum coletivo, não como ato isolado e solitário."},
+  {ref:"Jó 13:15", text:"Ainda que ele me mate, nele esperarei.", ctx:"Discurso de Jó em meio ao sofrimento, respondendo aos amigos que insistiam em culpá-lo.", app:"Confiança que persiste mesmo sem garantia de livramento, distinta de uma fé condicionada ao resultado esperado."},
+  {ref:"Jó 19:25", text:"Pois eu sei que o meu Redentor vive, e que ao fim se levantará sobre a terra.", ctx:"Afirmação de esperança em meio à dor física e ao isolamento social vivido por Jó.", app:"Esperança escatológica declarada antes de qualquer alívio circunstancial ter chegado."},
+  {ref:"Salmos 1:1-2", text:"Bem-aventurado o homem que não anda no conselho dos ímpios... mas tem o seu prazer na lei do Senhor.", ctx:"Abre o Salteiro como porta de entrada, contrastando dois caminhos de vida possíveis.", app:"A bem-aventurança nasce do prazer na Lei, não da ausência de problemas ou de pessoas difíceis ao redor."},
+  {ref:"Salmos 8:3-4", text:"...que é o homem, para que te lembres dele?", ctx:"Reflexão sobre a grandeza da criação e a dignidade conferida por Deus à humanidade.", app:"O valor humano vem de atribuição divina, não de produtividade, conquista ou reconhecimento social."},
+  {ref:"Salmos 19:1", text:"Os céus declaram a gloria de Deus, e o firmamento anuncia a obra das suas mãos.", ctx:"Salmo sobre revelação geral através da criação, antes de tratar da Lei nos versículos seguintes.", app:"Reconhecer Deus na natureza não substitui a revelação específica da Palavra, tratada na continuação do mesmo salmo."},
+  {ref:"Salmos 30:5", text:"...a tristeza dura por uma noite, mas a alegria vem pela manhã.", ctx:"Salmo de ação de graças escrito depois de um livramento de doença grave.", app:"Promessa válida especificamente para quem já atravessou a noite, não antecipação de que toda dor será breve."},
+  {ref:"Salmos 32:5", text:"Confessei-te o meu pecado, e a minha maldade não encobri.", ctx:"Salmo de Davi sobre o alívio físico e emocional de confessar um pecado guardado em silêncio.", app:"O alívio descrito vem da confissão concreta, não do esquecimento ou da racionalização da culpa."},
+  {ref:"Salmos 37:4", text:"Deleita-te também no Senhor, e ele te concederá os desejos do teu coração.", ctx:"Salmo sapiencial sobre não invejar o sucesso aparente dos ímpios.", app:"O 'desejo do coração' aparece condicionado a deleitar-se em Deus primeiro, não como cheque em branco para qualquer desejo isolado."},
+  {ref:"Salmos 42:1", text:"Como o cervo brama pelas correntes das águas, assim suspira a minha alma por ti, ó Deus.", ctx:"Salmo de lamento de alguém afastado do templo, sedento pela presença de Deus.", app:"Anseio espiritual descrito com intensidade física — não há vergonha em admitir desejo intenso por Deus em períodos de seca espiritual."},
+  {ref:"Salmos 55:22", text:"Lança a tua carga sobre o Senhor, e ele te susterá.", ctx:"Salmo de Davi escrito depois da traição de um amigo próximo.", app:"Vem em contexto de dor relacional específica e nomeada, não ansiedade genérica sem rosto definido."},
+  {ref:"Salmos 62:1", text:"Na verdade a minha alma espera em Deus; dele vem a minha salvação.", ctx:"Salmo sobre esperar em silêncio diante de inimigos que conspiram contra o salmista.", app:"Espera descrita como atitude ativa de confiança, não passividade resignada diante do perigo."},
+  {ref:"Salmos 73:26", text:"...mas Deus é a fortaleza do meu coração, e a minha porção para sempre.", ctx:"Conclusão de um salmo sobre a crise de fé ao ver os ímpios prosperarem sem consequência aparente.", app:"A resolução vem depois de o salmista confessar dúvida honesta, não de reprimir a dúvida antes de tempo."},
+  {ref:"Salmos 100:1-2", text:"Cantai alegres ao Senhor, todas as terras... Servi ao Senhor com alegria.", ctx:"Salmo de louvor cantado na entrada do templo.", app:"Descreve adoração como alegria genuína, não como obrigação cumprida com peso ou resistência."},
+  {ref:"Salmos 103:2-3", text:"Bendize, ó minha alma, ao Senhor, e não te esqueças de nenhum de seus benefícios.", ctx:"Salmo de Davi listando benefícios concretos recebidos de Deus, incluindo perdão e cura.", app:"Gratidão pede memória ativa de bênçãos específicas e nomeadas, não apenas sentimento genérico de positividade."},
+  {ref:"Salmos 127:1", text:"Se o Senhor não edificar a casa, em vão trabalham os que a edificam.", ctx:"Salmo atribuído a Salomão sobre a futilidade do esforço humano desconectado de Deus.", app:"Não desincentiva o trabalho, mas situa o esforço humano como dependente, e não autossuficiente."},
+  {ref:"Salmos 133:1", text:"Oh! quão bom e quão suave é que os irmãos vivam em união!", ctx:"Cântico de peregrinação sobre unidade entre o povo, possivelmente entre famílias historicamente divididas.", app:"Elogia unidade prática entre pessoas reais e específicas, não sentimento abstrato de comunidade."},
+  {ref:"Salmos 150:6", text:"Tudo quanto tem fôlego louve ao Senhor. Louvai ao Senhor.", ctx:"Último versículo do Salteiro, clímax de louvor universal depois de 150 salmos variados.", app:"Convite a que toda forma de vida louve, não restrito a momentos formais de culto."},
+  {ref:"Provérbios 4:23", text:"Sobre tudo o que se deve guardar, guarda o teu coração, porque dele procedem as saídas da vida.", ctx:"Instrução paternal sobre vigilância interior, dentro da introdução do livro de Provérbios.", app:"O que se permite no coração molda decisões concretas depois — vigilância preventiva, não reação tardia ao estrago já feito."},
+  {ref:"Provérbios 11:14", text:"Onde não há conselho, o povo cai, mas na multidão de conselheiros há segurança.", ctx:"Provérbio sobre liderança coletiva versus decisão isolada e sem checagem.", app:"Justifica buscar conselho antes de decisões importantes, contra a autossuficiência disfarçada de confiança."},
+  {ref:"Provérbios 12:15", text:"O caminho do tolo é reto aos seus olhos, mas o que ouve o conselho é sábio.", ctx:"Contraste sapiencial entre teimosia e capacidade de receber correção.", app:"Mede sabedoria pela disposição de ouvir crítica, não pela certeza interna de já estar certo."},
+  {ref:"Provérbios 13:20", text:"Anda com os sábios, e serás sábio, mas o companheiro dos tolos será afligido.", ctx:"Provérbio sobre a influência real das companhias na formação de caráter.", app:"Escolha de amizades tem consequência formativa concreta, não é assunto neutro de gosto pessoal."},
+  {ref:"Provérbios 15:1", text:"A resposta branda desvia a ira, mas a palavra dura excita o furor.", ctx:"Provérbio sobre o poder das palavras dentro de conflitos interpessoais.", app:"O tom da resposta, não apenas o conteúdo, determina se um conflito escala ou se resolve."},
+  {ref:"Provérbios 17:17", text:"Em todo tempo ama o amigo, e para a angústia nasce o irmão.", ctx:"Provérbio sobre amizade e família como recurso real em tempo de crise.", app:"Mede amizade pela permanência em tempo difícil, e não pela facilidade dos bons momentos."},
+  {ref:"Provérbios 18:21", text:"A morte e a vida estão no poder da língua; e aquele que a ama come do seu fruto.", ctx:"Provérbio sobre a consequência real e concreta das palavras ditas.", app:"Reconhece que palavras têm efeito direto sobre relações e decisões, não são moralmente neutras."},
+  {ref:"Provérbios 21:5", text:"Os pensamentos do diligente tendem só para a abundância, mas os de todo o apressado, para a pobreza.", ctx:"Contraste sapiencial entre planejamento cuidadoso e impulsividade.", app:"Valoriza planejamento de médio prazo sobre decisões precipitadas, mesmo quando se busca resultado rápido."},
+  {ref:"Provérbios 27:17", text:"O ferro com o ferro se aguça; assim o homem aguça o rosto do seu amigo.", ctx:"Provérbio sobre crescimento mútuo através de relação próxima e honesta.", app:"Crescimento pessoal muitas vezes exige fricção saudável com outra pessoa, não conforto em isolamento."},
+  {ref:"Provérbios 29:18", text:"Não havendo profecia, o povo se corrompe, mas o que guarda a lei esse é bem-aventurado.", ctx:"Provérbio sobre a necessidade de direção e instrução clara para uma comunidade inteira.", app:"Comunidades sem direção clara tendem à desordem moral, não apenas indivíduos isolados."},
+  {ref:"Eclesiastes 4:9-10", text:"Melhor é serem dois do que um, porque têm melhor paga do seu trabalho.", ctx:"Reflexão prática sobre os benefícios concretos da parceria contra o isolamento.", app:"Valoriza colaboração prática — alguém para ajudar a levantar — não apenas companhia emocional abstrata."},
+  {ref:"Eclesiastes 7:8", text:"Melhor é o fim das coisas do que o princípio delas.", ctx:"Reflexão sapiencial sobre paciência e perseverança ao longo de um processo.", app:"Avalia processos pelo resultado final amadurecido, não pelo entusiasmo do início."},
+  {ref:"Isaías 1:18", text:"...ainda que os vossos pecados sejam como a escarlata, eles se tornarão brancos como a neve.", ctx:"Convite ao diálogo e ao arrependimento, em meio a denúncia de injustiça social em Judá.", app:"Perdão oferecido junto com chamado explícito à reforma de vida, não como substituto dela."},
+  {ref:"Isaías 30:15", text:"...no sossego e na confiança será a vossa força.", ctx:"Crítica a alianças políticas com o Egito em vez de confiar no Senhor durante ameaça assíria.", app:"Confiança apresentada como alternativa específica a uma estratégia política arriscada, não recomendação genérica de calma."},
+  {ref:"Isaías 43:2", text:"Quando passares pelas águas, eu serei contigo... quando passares pelo fogo, não te queimarás.", ctx:"Promessa a Israel exilado, em linguagem de travessia de águas e fogo.", app:"Promete presença durante a travessia da dificuldade, não isenção de precisar atravessá-la."},
+  {ref:"Isaías 64:8", text:"Mas agora, Senhor, tu és nosso Pai; nós o barro, e tu o nosso oleiro.", ctx:"Oração de confissão nacional, reconhecendo dependência total de Deus depois do exílio.", app:"Reconhece que a formação de caráter é processo conduzido por outro, não autoformação isolada."},
+  {ref:"Jeremias 18:6", text:"...como o barro na mão do oleiro, assim sois vós na minha mão.", ctx:"Visão na casa do oleiro, sobre o direito de Deus de remodelar a nação de Judá.", app:"Submeter-se à formação divina inclui aceitar reformulação real, não apenas manutenção do que já se é."},
+  {ref:"Jeremias 31:3", text:"...com amor eterno te amei; por isso com benignidade te atraí.", ctx:"Promessa de restauração a Israel exilado, base do conceito de aliança eterna nos profetas.", app:"Amor que antecede a resposta humana — fundamento, e não recompensa, da fidelidade do povo."},
+  {ref:"Ezequiel 18:20", text:"...o filho não levará a iniquidade do pai, nem o pai a iniquidade do filho.", ctx:"Resposta à queixa popular de que os filhos sofriam injustamente pelo pecado dos pais.", app:"Afirma responsabilidade moral individual, contra fatalismo geracional usado como desculpa para não mudar."},
+  {ref:"Daniel 2:21", text:"...ele dá a sabedoria aos sábios, e a ciência aos entendidos.", ctx:"Oração de Daniel depois de receber a interpretação do sonho de Nabucodonosor.", app:"Sabedoria reconhecida como dom recebido de Deus, não conquista isolada e autossuficiente do indivíduo."},
+  {ref:"Oséias 14:4", text:"Eu sararei a sua rebeldia, eu os amarei livremente...", ctx:"Promessa final de restauração depois de vários capítulos denunciando a infidelidade de Israel.", app:"A cura da rebeldia aparece como iniciativa divina, não como recompensa por arrependimento perfeito antecipado."},
+  {ref:"Obadias 1:15", text:"Porque o dia do Senhor está próximo sobre todas as nações; como tu fizeste se te fará...", ctx:"Profecia curta contra Edom, por sua crueldade com Judá durante a invasão babilônica.", app:"Justiça divina aplicada a uma nação por atos históricos concretos, não princípio abstrato e genérico de carma."},
+  {ref:"Naum 1:7", text:"Bom é o Senhor; ele serve de fortaleza no dia da angústia, e conhece os que confiam nele.", ctx:"Profecia de juízo contra Nínive, mas com consolo a Judá em meio à ameaça assíria.", app:"A bondade de Deus é afirmada ao lado do juízo contra opressores reais, não isolada do contexto de injustiça que a provoca."},
+  {ref:"Miquéias 7:8", text:"...quando eu cair, levantar-me-ei; quando andar em trevas, o Senhor será a minha luz.", ctx:"Confiança expressa em meio ao colapso moral e político de Judá descrito ao longo do livro.", app:"Esperança que admite a queda real antes de afirmar a restauração — não nega que a queda aconteceu."},
+  {ref:"Mateus 5:9", text:"Bem-aventurados os pacificadores, porque eles serão chamados filhos de Deus.", ctx:"Sermão do Monte — bênção a quem busca reconciliação ativa, não a quem apenas evita conflito.", app:"Pacificação é ação deliberada de aproximar partes em desacordo, não apenas ausência de briga."},
+  {ref:"Mateus 5:44", text:"...amai a vossos inimigos, bendizei os que vos maldizem...", ctx:"Ensino radical sobre amor a inimigos, dentro do Sermão do Monte.", app:"Amor a inimigo é mandamento sobre tratamento e ação concreta, não exigência de sentimento positivo instantâneo."},
+  {ref:"Mateus 6:14-15", text:"...se perdoardes aos homens as suas ofensas, também vosso Pai celestial vos perdoará.", ctx:"Continuação do ensino sobre o Pai-Nosso, a respeito do perdão recíproco.", app:"Liga diretamente a experiência de receber perdão à disposição de perdoar, sem exigir primeiro um sentimento de já ter superado a ofensa."},
+  {ref:"Mateus 18:21-22", text:"...não te digo até sete, mas até setenta vezes sete.", ctx:"Resposta de Jesus a Pedro sobre limite de perdão, seguida da parábola do servo cruel.", app:"Perdão repetido sem teto numérico fixo — expressão hiperbólica contra a prática de contabilizar ofensas."},
+  {ref:"Mateus 22:37-39", text:"Amarás o Senhor teu Deus de todo o teu coração... e amarás o teu próximo como a ti mesmo.", ctx:"Resposta de Jesus sobre o maior mandamento, unindo Deuteronômio e Levítico.", app:"Os dois mandamentos são inseparáveis — amor a Deus sem amor concreto ao próximo é incompleto."},
+  {ref:"Mateus 25:40", text:"...quando o fizestes a um destes meus pequeninos irmãos, a mim o fizestes.", ctx:"Parábola do julgamento das nações, sobre cuidado prático com necessitados.", app:"Identifica o cuidado com os vulneráveis como ato dirigido ao próprio Cristo, não filantropia neutra e distante."},
+  {ref:"Marcos 2:17", text:"...não vim chamar os justos, mas os pecadores.", ctx:"Resposta de Jesus aos fariseus, por comer com publicanos e pecadores.", app:"Define o público do evangelho como quem reconhece sua necessidade, não quem já se considera correto."},
+  {ref:"Marcos 8:36", text:"...que aproveitaria ao homem ganhar todo o mundo e perder a sua alma?", ctx:"Ensino de Jesus depois de anunciar sua própria morte, sobre o custo de segui-lo.", app:"Mede sucesso por critério diferente do acúmulo material ou status, sem rejeitar ambição em si mesma."},
+  {ref:"Lucas 6:38", text:"Dai, e ser-vos-á dado...", ctx:"Ensino sobre generosidade, dentro do Sermão da Planície em Lucas.", app:"Generosidade tratada com lógica de medida recíproca, não como fórmula garantida de retorno financeiro proporcional — tema frequentemente distorcido em teologia da prosperidade."},
+  {ref:"Lucas 12:15", text:"...a vida de qualquer não consiste na abundância dos bens que possui.", ctx:"Introdução à parábola do rico insensato, sobre acumular riqueza sem propósito eterno.", app:"Desafia diretamente a equação entre posses e valor de vida, raiz de boa parte da ansiedade contemporânea."},
+  {ref:"Lucas 18:1", text:"...que importava orar sempre, e nunca desfalecer.", ctx:"Introdução à parábola da viúva insistente diante de um juiz injusto.", app:"Persistência na oração contrasta com desistir depois de poucas tentativas sem resposta visível."},
+  {ref:"João 8:32", text:"...e a verdade vos libertará.", ctx:"Ensino de Jesus sobre liberdade verdadeira através da permanência em sua palavra.", app:"Liberdade ligada a permanecer na verdade, não à ausência de qualquer restrição externa."},
+  {ref:"João 13:34-35", text:"...que vos ameis uns aos outros... nisto conhecerão todos que sois meus discípulos.", ctx:"Novo mandamento dado na última ceia, pouco antes da prisão de Jesus.", app:"Identidade cristã visível pela qualidade do amor mútuo entre crentes, não apenas por doutrina correta."},
+  {ref:"João 16:33", text:"...no mundo tereis aflições, mas tende bom ânimo, eu venci o mundo.", ctx:"Parte final do discurso de despedida de Jesus antes da própria prisão.", app:"Não promete ausência de aflição, mas uma vitória que a antecede e a ultrapassa."},
+  {ref:"João 20:29", text:"...bem-aventurados os que não viram e creram.", ctx:"Resposta de Jesus a Tomé, que só creu depois de ver as marcas da crucificação.", app:"Valoriza fé que não depende de evidência empírica direta, sem desprezar a dúvida sincera de Tomé."},
+  {ref:"Atos 2:42", text:"...perseveravam na doutrina dos apóstolos, e na comunhão... e nas orações.", ctx:"Descrição da vida da igreja primitiva logo após o Pentecostes.", app:"Define comunidade cristã por práticas concretas e regulares, não apenas por sentimento de pertencimento."},
+  {ref:"Atos 17:11", text:"...examinavam diariamente as Escrituras para ver se estas coisas eram assim.", ctx:"Descrição dos judeus de Bereia, elogiados por testar o ensino de Paulo.", app:"Recepção de ensino bíblico deve incluir verificação ativa, não aceitação automática por autoridade de quem prega."},
+  {ref:"Atos 20:35", text:"...mais bem-aventurada coisa é dar do que receber.", ctx:"Despedida de Paulo aos presbíteros de Éfeso, citando palavras do próprio Jesus.", app:"Generosidade descrita como fonte de bem-aventurança, não apenas obrigação moral a cumprir."},
+  {ref:"Romanos 1:16", text:"Porque não me envergonho do evangelho de Cristo...", ctx:"Abertura da argumentação teológica central da carta aos Romanos.", app:"Convicção declarada antes de qualquer construção doutrinária, como base emocional para o restante do argumento."},
+  {ref:"Romanos 6:23", text:"...mas o dom gratuito de Deus é a vida eterna, por Cristo Jesus nosso Senhor.", ctx:"Conclusão do argumento sobre escravidão ao pecado versus vida nova em Cristo.", app:"Contrasta salário ganho (morte) com dom gratuito (vida), reforçando que a graça não se conquista."},
+  {ref:"Romanos 10:17", text:"...a fé é pelo ouvir, e o ouvir pela palavra de Deus.", ctx:"Argumento de Paulo sobre como a fé chega a alguém, dentro da discussão sobre a salvação de Israel.", app:"Liga o crescimento da fé à exposição contínua à Palavra, não apenas a experiências espirituais isoladas."},
+  {ref:"Romanos 15:13", text:"...o Deus de esperança vos cumule de todo o gozo e paz em crença...", ctx:"Bênção de Paulo ao final da seção doutrinária principal da carta.", app:"Esperança ligada à crença ativa e específica, não a otimismo desconectado de convicção teológica."},
+  {ref:"1 Coríntios 10:13", text:"...não veio sobre vós nenhuma tentação, senão humana... mas dará a saída.", ctx:"Aviso de Paulo contra a autoconfiança, citando exemplos de Israel no deserto.", app:"Promete saída específica diante da tentação, não eliminação da própria tentação em si."},
+  {ref:"1 Coríntios 12:27", text:"...vós sois o corpo de Cristo, e seus membros em particular.", ctx:"Ensino sobre dons espirituais e interdependência, numa igreja de Corinto dividida por hierarquias de dons.", app:"Cada função tem valor por pertencer ao corpo, contra qualquer ranking de dons mais ou menos importantes."},
+  {ref:"2 Coríntios 1:3-4", text:"...Pai das misericórdias... que nos consola em toda a nossa tribulação, para que também possamos consolar os que estiverem em alguma tribulação.", ctx:"Abertura da carta, escrita depois de Paulo enfrentar perigo de morte na Ásia.", app:"O consolo recebido tem propósito de ser repassado a outros que sofrem, não é só para consumo pessoal."},
+  {ref:"2 Coríntios 4:16-17", text:"...ainda que o nosso homem exterior se corrompa, o interior, contudo, se renova de dia em dia.", ctx:"Reflexão de Paulo sobre o desgaste físico real do ministério apostólico.", app:"Distingue declínio físico concreto de renovação interior, sem negar o cansaço real do corpo."},
+  {ref:"Gálatas 6:9", text:"...não nos cansemos de fazer bem, porque a seu tempo ceifaremos, se não houvermos desfalecido.", ctx:"Conclusão prática da carta sobre generosidade e perseverança comunitária.", app:"Reconhece o risco real de cansaço no bem fazer, sem prometer resultado imediato e visível."},
+  {ref:"Efésios 4:32", text:"...sede uns para os outros benignos, misericordiosos, perdoando-vos uns aos outros, como também Deus em Cristo vos perdoou.", ctx:"Instrução prática sobre relações na comunidade cristã, depois do ensino sobre unidade da igreja.", app:"Perdão mútuo modelado pelo perdão já recebido de Deus, não tratado como favor isolado e arbitrário."},
+  {ref:"Filipenses 1:6", text:"...aquele que em vós começou a boa obra a aperfeiçoará até o dia de Jesus Cristo.", ctx:"Expressão de confiança de Paulo na igreja de Filipos, parceira no evangelho desde o início.", app:"Confiança no processo contínuo de maturação espiritual, sem exigir perfeição imediata de ninguém."},
+  {ref:"Filipenses 2:3-4", text:"...nada façais por contenda ou por vanglória, mas por humildade... cada um considere os outros superiores a si mesmo.", ctx:"Introdução ao hino cristológico sobre a humildade de Cristo na carta aos Filipenses.", app:"Humildade prática medida por priorizar o interesse do outro, não apenas autopercepção modesta."},
+  {ref:"Colossenses 1:17", text:"E ele é antes de todas as coisas, e todas as coisas subsistem por ele.", ctx:"Hino cristológico sobre a supremacia de Cristo na criação.", app:"Fundamenta a sustentação contínua do universo em Cristo, não apenas sua origem num passado distante."},
+  {ref:"1 Tessalonicenses 4:11", text:"...que procureis viver quietos, e fazer os vossos próprios negócios, e trabalhar com vossas próprias mãos.", ctx:"Instrução prática contra ociosidade especulativa sobre a volta iminente de Cristo.", app:"Esperança escatológica não substitui responsabilidade prática cotidiana, como trabalho e sustento."},
+  {ref:"2 Tessalonicenses 3:13", text:"...e vós, irmãos, não vos canseis de fazer o bem.", ctx:"Conclusão da carta, corrigindo cristãos que abandonaram o trabalho esperando a volta iminente de Cristo.", app:"Repete o tema da perseverança prática, dirigido especificamente contra ociosidade justificada religiosamente."},
+  {ref:"1 Timóteo 4:12", text:"...ninguém despreze a tua mocidade, mas sê o exemplo dos fiéis, na palavra, no trato, no amor, no espírito, na fé, na pureza.", ctx:"Conselho de Paulo a Timóteo, líder jovem numa igreja com membros mais velhos.", app:"Autoridade espiritual legitimada pelo exemplo de vida, não apenas pela idade ou pelo cargo ocupado."},
+  {ref:"1 Timóteo 6:10", text:"Porque o amor do dinheiro é a raiz de toda espécie de males...", ctx:"Aviso contra falsos mestres que usavam a religião como fonte de lucro pessoal.", app:"O problema apontado é o amor ao dinheiro, não o dinheiro em si — distinção frequentemente perdida em citações soltas."},
+  {ref:"2 Timóteo 4:7", text:"Combati o bom combate, acabei a carreira, guardei a fé.", ctx:"Reflexão final de Paulo perto de sua execução, escrevendo da prisão em Roma.", app:"Avaliação de vida feita no fim, não no auge — fala de perseverança até o último capítulo, não de vitória sem custo algum."},
+  {ref:"Tito 2:11-12", text:"Porque a graça de Deus se manifestou... ensinando-nos que... vivamos no presente século sóbria, justa e piamente.", ctx:"Instrução de Paulo a Tito sobre o efeito prático da graça na conduta cristã.", app:"Graça produz ética concreta, contra a ideia de que graça dispensa qualquer exigência de caráter."},
+  {ref:"Filemom 1:18", text:"...e se te fez algum dano, ou te deve alguma coisa, a mim o lança em conta.", ctx:"Pedido pessoal de Paulo a Filemom para reconciliar-se com o escravo fugitivo Onésimo.", app:"Reconciliação que envolve assumir custo concreto pelo outro, não apenas palavras de perdão sem efeito prático."},
+  {ref:"Hebreus 10:24-25", text:"...não deixando a nossa congregação, como é costume de alguns... mas exortando-nos uns aos outros.", ctx:"Exortação contra abandonar a comunhão cristã, em meio a pressão de perseguição.", app:"Comunhão regular descrita como necessidade prática para perseverar na fé, não como opcional para quem 'já sabe o suficiente'."},
+  {ref:"Hebreus 12:1-2", text:"...corramos com paciência a carreira que nos está proposta, olhando para Jesus...", ctx:"Conclusão do capítulo sobre os exemplos de fé, antes de tratar da disciplina divina.", app:"Perseverança comparada a corrida de longa distância, que exige ritmo sustentado, não arranco inicial de entusiasmo."},
+  {ref:"Tiago 2:17", text:"Assim também a fé, se não tiver as obras, é morta em si mesma.", ctx:"Argumento de Tiago contra fé puramente verbal, sem expressão prática concreta.", app:"Fé genuína se manifesta em ação concreta, não é apenas afirmação correta de crença."},
+  {ref:"Tiago 4:7", text:"...resisti ao diabo, e ele fugirá de vós.", ctx:"Instrução sobre humildade e submissão a Deus, em contraste com rivalidades internas na comunidade.", app:"Resistência espiritual descrita junto com submissão prévia a Deus, não como técnica isolada de autoajuda."},
+  {ref:"1 Pedro 2:9", text:"Mas vós sois a geração eleita, o sacerdócio real...", ctx:"Identidade da igreja descrita em linguagem do Antigo Testamento aplicada à nova comunidade de fé.", app:"Identidade coletiva da igreja, não apenas individual — o texto se dirige a um 'vós' plural, de comunidade."},
+  {ref:"1 Pedro 4:8", text:"...tende, sobretudo, ardente amor uns para com os outros; porque o amor cobre a multidão dos pecados.", ctx:"Instrução sobre vida em comunidade próxima ao fim dos tempos, segundo a expectativa da carta.", app:"Amor prático entre crentes como prioridade central da vida comunitária, não acessório opcional."},
+  {ref:"2 João 1:6", text:"...e o amor é andarmos segundo os seus mandamentos.", ctx:"Carta curta enfatizando amor e verdade doutrinária, escrita contra falsos mestres em circulação.", app:"Define amor por obediência concreta aos mandamentos, não apenas por sentimento afetivo solto."},
+  {ref:"3 João 1:11", text:"...não sigas o mal, mas o bem. Quem faz bem é de Deus...", ctx:"Carta pessoal de João elogiando a hospitalidade de Gaio, em contraste com a má conduta de Diótrefes.", app:"Caráter avaliado por ação concreta e consistente, exemplificado em hospitalidade real prestada a outros."},
+  {ref:"Judas 1:24-25", text:"...àquele que é poderoso para vos guardar de tropeçar... seja gloria, majestade, dominio e poder...", ctx:"Doxologia final da carta de Judas, escrita contra falsos mestres infiltrados na igreja.", app:"Confiança final colocada na capacidade de Deus de guardar, depois de toda a advertência sobre o perigo real do erro doutrinário."},
+];
+
+let current = null;
+const verseEl = document.getElementById('verse');
+const refEl = document.getElementById('ref');
+const ctxEl = document.getElementById('context');
+const ctxToggle = document.getElementById('ctxToggle');
+const flipBtn = document.getElementById('flipBtn');
+const tallyEl = document.getElementById('tally');
+let count = 0;
+
+function pick(){
+  return verses[Math.floor(Math.random() * verses.length)];
+}
+
+function settle(v){
+  current = v;
+  verseEl.textContent = '"' + v.text + '"';
+  refEl.textContent = v.ref;
+  let html = '';
+  if (v.ctx) html += '<p><b>Contexto original</b>' + v.ctx + '</p>';
+  if (v.app) html += '<p><b>Aplicação hoje</b>' + v.app + '</p>';
+  ctxEl.innerHTML = html;
+  ctxEl.classList.remove('open');
+  ctxToggle.textContent = 'ver contexto e aplicação';
+  ctxToggle.style.display = (v.ctx || v.app) ? 'inline-block' : 'none';
+  refEl.classList.add('show');
+  verseEl.classList.remove('flipping');
+  verseEl.classList.add('show');
+}
+
+function flip(){
+  flipBtn.disabled = true;
+  refEl.classList.remove('show');
+  verseEl.classList.remove('show');
+  verseEl.classList.add('flipping');
+
+  let ticks = 0;
+  const maxTicks = 9 + Math.floor(Math.random() * 5);
+  const interval = setInterval(() => {
+    verseEl.textContent = pick().text;
+    ticks++;
+    if (ticks >= maxTicks){
+      clearInterval(interval);
+      settle(pick());
+      flipBtn.disabled = false;
+      count++;
+      tallyEl.textContent = count + (count === 1 ? ' página folheada' : ' páginas folheadas');
+    }
+  }, 70);
+}
+
+ctxToggle.addEventListener('click', () => {
+  ctxEl.classList.toggle('open');
+  ctxToggle.textContent = ctxEl.classList.contains('open') ? 'esconder' : 'ver contexto e aplicação';
+});
+
+flipBtn.addEventListener('click', flip);
+
+const cover = document.getElementById('cover');
+const appEl = document.getElementById('app');
+document.getElementById('openBook').addEventListener('click', () => {
+  cover.classList.add('hidden');
+  appEl.classList.add('visible');
+});
+</script>
+</div>
+</body>
+</html>
